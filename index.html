@@ -844,13 +844,13 @@ function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.style.display='bl
 /* ---------- estat ---------- */
 const S={
   mode:'explore',
-  scope:{type:'ccaa',key:'CAT'},
+  scope:{type:'esp'},
   level:'mun',
-  B:'MUN201905',A:'MUN201505',
-  metric:'win',party:'PSOE',basis:'valid',minVot:100,
+  B:'GEN202307',A:'GEN2019N',
+  metric:'dturn',party:'PSOE',basis:'valid',minVot:100,
   tab:'overview',sel:null,anaView:'x1',indic:null,indicY:'dT',
   pred:{base:null,targets:{},dT:0,betaOn:false,metric:'pwin',type:'gen'},
-  live:{base:null,metric:'lwin',snaps:[],sim:null,thr:1}
+  live:{base:null,metric:'ldturn',snaps:[],sim:null,thr:1}
 };
 
 /* ---------- IndexedDB ---------- */
@@ -931,7 +931,9 @@ function isCatScope(){return S.scope.type==='ccaa'&&S.scope.key==='CAT'||S.scope
 const mix=(a,b,t)=>d3.interpolateRgb(a,b)(t);
 function winColor(fk,margin){const t=clamp(0.38+margin/28,0.38,1);return mix('#F4F6F7',famCol(fk),t);}
 function seqRamp(c1,c2){return t=>mix(c1,c2,clamp(t,0,1));}
-const DIV_LOSS='#6B7A8C',DIV_GAIN_TURN='#0B6E69',DIV_LOSS_TURN='#B0651A';
+const DIV_LOSS='#6B7A8C',DIV_GAIN_TURN='#00907A',DIV_LOSS_TURN='#E0520A';
+/* Δ participació: forquilla fixa −10/+10 pp i colors forts (corba 0,6 perquè les diferències petites també es vegin) */
+const TURN_RANGE=10;function turnDiv(v){const t=clamp(v/TURN_RANGE,-1,1),g=Math.pow(Math.abs(t),0.6);return t>=0?mix('#F4F6F7',DIV_GAIN_TURN,g):mix('#F4F6F7',DIV_LOSS_TURN,g);}
 function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const f=x/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p;}
 function quantile(arr,q){if(!arr.length)return 0;const a=arr.slice().sort((x,y)=>x-y);const i=(a.length-1)*q;const lo=Math.floor(i);return a[lo]+(a[Math.min(a.length-1,lo+1)]-a[lo])*(i-lo);}
 function esc2(s){return esc(s);}
@@ -1074,8 +1076,8 @@ function exploreModel(){
     keys.forEach(k=>{const rb=mB.get(k);if(!rb||rb[0]<=0)return;let v=ENG.turnout(rb);if(d){const ra=mA.get(k);if(!ra||ra[0]<=0)return;v-=ENG.turnout(ra);}vals.set(k,v);});
     const arr=[...vals.values()];
     if(d){
-      const m=divDomain(arr);
-      vals.forEach((v,k)=>{const t=clamp(v/m,-1,1);colors.set(k,t>=0?mix('#F4F6F7',DIV_GAIN_TURN,t):mix('#F4F6F7',DIV_LOSS_TURN,-t));});
+      const m=TURN_RANGE;
+      vals.forEach((v,k)=>{colors.set(k,turnDiv(v));});
       legend=gradLegend('Δ participació (pp) · '+B.short+' vs '+A.short,[mix(DIV_LOSS_TURN,'#F4F6F7',0.0),'#F4F6F7',DIV_GAIN_TURN],['−'+fmt(m,0),'0','+'+fmt(m,0)]);
       title='Δ participació · '+B.short+' vs '+A.short;
     }else{
@@ -1526,8 +1528,8 @@ function predictModel(){
     vals.forEach((v,k)=>{const t=clamp(v/m,-1,1);colors.set(k,t>=0?mix('#F4F6F7',pc,t):mix('#F4F6F7',DIV_LOSS,-t));});
     legend=gradLegend('Δ quota '+famShort(S.party)+' (pp) · projecció − base',[DIV_LOSS,'#F4F6F7',pc],['−'+fmt(m,0),'0','+'+fmt(m,0)]);title='Δ '+famShort(S.party)+' projectada';
   }else if(metric==='pdturn'){
-    ins.forEach(u=>vals.set(u.key,u.t2-u.t));const m=divDomain([...vals.values()]);
-    vals.forEach((v,k)=>{const t=clamp(v/m,-1,1);colors.set(k,t>=0?mix('#F4F6F7',DIV_GAIN_TURN,t):mix('#F4F6F7',DIV_LOSS_TURN,-t));});
+    ins.forEach(u=>vals.set(u.key,u.t2-u.t));const m=TURN_RANGE;
+    vals.forEach((v,k)=>{colors.set(k,turnDiv(v));});
     legend=gradLegend('Δ participació (pp) · projecció − base',[DIV_LOSS_TURN,'#F4F6F7',DIV_GAIN_TURN],['−'+fmt(m,0),'0','+'+fmt(m,0)]);title='Δ participació';
   }else{
     ins.forEach(u=>vals.set(u.key,u.t2));const arr=[...vals.values()];const lo=Math.floor(quantile(arr,0.02)/5)*5,hi=Math.ceil(quantile(arr,0.98)/5)*5;
@@ -3356,7 +3358,7 @@ function liveModel(){
   }else if(m==='lturn'||m==='ldturn'){
     const vals=new Map();keys.forEach(k=>{const r=mP.get(k);if(!r||r[0]<=0)return;let v=ENG.turnout(r);if(m==='ldturn'){const b=mBase.get(k);if(!b||b[0]<=0)return;v-=ENG.turnout(b);}vals.set(k,v);});
     const arr=[...vals.values()];
-    if(m==='ldturn'){const mx=divDomain(arr);vals.forEach((v,k)=>{const t=clamp(v/mx,-1,1);colors.set(k,t>=0?mix('#F4F6F7',DIV_GAIN_TURN,t):mix('#F4F6F7',DIV_LOSS_TURN,-t));});legend=gradLegend('Δ participació (pp) vs '+LIVE_PROJ.base.short,[DIV_LOSS_TURN,'#F4F6F7',DIV_GAIN_TURN],['−'+fmt(mx,0),'0','+'+fmt(mx,0)]);title='Δ participació';}
+    if(m==='ldturn'){const mx=TURN_RANGE;vals.forEach((v,k)=>{colors.set(k,turnDiv(v));});legend=gradLegend('Δ participació (pp) vs '+LIVE_PROJ.base.short,[DIV_LOSS_TURN,'#F4F6F7',DIV_GAIN_TURN],['−'+fmt(mx,0),'0','+'+fmt(mx,0)]);title='Δ participació';}
     else{const lo=Math.floor(quantile(arr,0.02)/5)*5,hi=Math.ceil(quantile(arr,0.98)/5)*5;vals.forEach((v,k)=>colors.set(k,mix('#EEF2F7','#1F3E73',clamp((v-lo)/(hi-lo||1),0,1))));legend=gradLegend('Participació (%) · real o projectada',['#EEF2F7','#1F3E73'],[fmt(lo,0)+'%',fmt(hi,0)+'%']);title='Participació';}
   }else{
     keys.forEach(k=>{const c=cov.get(k)||[0,1];const f=c[1]>0?c[0]/c[1]:0;colors.set(k,mix('#E3E8EC','#1F3E73',f));});
@@ -4716,7 +4718,7 @@ async function boot(){
   /* enllaç públic: ?directe=usuari/repositori (agafa el directe de la branca «live» de GitHub) o ?directe=local */
   try{const q=new URLSearchParams(location.search).get('directe');if(q){const F=feedState();F.url=q==='local'?'29n/directe.zip':(/^https?:/.test(q)?q:'https://raw.githubusercontent.com/'+q.replace(/^\/+|\/+$/g,'')+'/live/directe.zip');F.every=30;feedSchedule();setTimeout(()=>{try{ACT.mode({dataset:{v:'live'}});}catch(e){}feedPull(false);},1500);}}catch(e){}
   MAP.init(topo);bindEvents();
-  await Promise.all(['MUN201905','MUN201505'].map(ensure));
+  await Promise.all(['GEN202307','GEN2019N'].map(ensure));
   S.indic=null;
   $('#loading').style.display='none';
   MAP.fitScope(false);
