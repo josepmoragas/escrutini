@@ -1,0 +1,4 @@
+1) Descomprimeix aquesta carpeta (escrutini) en un lloc fàcil, p. ex. l'Escriptori.
+2) Obre el Terminal (Mac) o PowerShell (Windows) i entra a la carpeta:  cd Desktop/escrutini
+3) Escriu:  python3 arrenca.py   (Windows: python arrenca.py)  i posa usuari i contrasenya.
+4) Al navegador: Nit electoral > Font automàtica (URL) > http://localhost:8000/29n/directe.zip > «Cada 30 s».
